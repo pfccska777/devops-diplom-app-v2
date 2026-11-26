@@ -32,6 +32,7 @@ jobs:
             "quay.io/prometheus-operator/prometheus-operator:v0.95.2 monitoring-operator"
             "quay.io/kiwigrid/k8s-sidecar:2.14.3 monitoring-sidecar"
             "ghcr.io/jkroepke/kube-webhook-certgen:1.11.1 monitoring-webhook-certgen"
+            "docker.io/grafana/grafana:13.3.2-distroless monitoring-grafana"
           )
 
           for item in "${IMAGES[@]}"; do

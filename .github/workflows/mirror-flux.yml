@@ -1,0 +1,43 @@
+name: Mirror Flux Images
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  mirror:
+    name: Mirror Flux Controllers
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Login to Yandex Container Registry
+        uses: yc-actions/yc-cr-login@v3
+        with:
+          yc-sa-id: ajeb82uhecfl8hvera21
+
+      - name: Mirror Flux controller images
+        shell: bash
+        env:
+          REGISTRY_ID: crp8ni2f7tjdfkfar9co
+        run: |
+          set -euo pipefail
+
+          REGISTRY="cr.yandex/${REGISTRY_ID}"
+          VERSION="v1.10.1"
+
+          for COMPONENT in source-controller kustomize-controller; do
+            SOURCE="ghcr.io/fluxcd/${COMPONENT}:${VERSION}"
+            TARGET="${REGISTRY}/flux-${COMPONENT}:${VERSION}"
+
+            echo "Pulling ${SOURCE}"
+            docker pull "${SOURCE}"
+
+            echo "Pushing ${TARGET}"
+            docker tag "${SOURCE}" "${TARGET}"
+            docker push "${TARGET}"
+          done
+
+          echo "All Flux images mirrored successfully"

@@ -1,0 +1,47 @@
+name: Release Docker Image
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  release:
+    name: Build and Push Release
+    runs-on: ubuntu-latest
+
+    environment: release
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Login to Yandex Container Registry
+        uses: yc-actions/yc-cr-login@v3
+        with:
+          yc-sa-id: aje01slom2dunj94eblk
+
+      - name: Build and push release image
+        shell: bash
+        env:
+          REGISTRY_ID: crp8ni2f7tjdfkfar9co
+          IMAGE_NAME: diplom-nginx
+        run: |
+          set -euo pipefail
+
+          VERSION="${GITHUB_REF_NAME}"
+          IMAGE="cr.yandex/${REGISTRY_ID}/${IMAGE_NAME}"
+
+          echo "Building application version: ${VERSION}"
+
+          docker build \
+            -t "${IMAGE}:${VERSION}" \
+            .
+
+          docker push "${IMAGE}:${VERSION}"
+
+          echo "Published: ${IMAGE}:${VERSION}"

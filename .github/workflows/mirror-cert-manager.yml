@@ -1,0 +1,52 @@
+name: Mirror cert-manager Images
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  mirror:
+    name: Mirror cert-manager Images
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Login to Yandex Container Registry
+        uses: yc-actions/yc-cr-login@v3
+        with:
+          yc-sa-id: ajeb82uhecfl8hvera21
+
+      - name: Mirror cert-manager images
+        shell: bash
+        env:
+          REGISTRY_ID: crp8ni2f7tjdfkfar9co
+        run: |
+          set -euo pipefail
+
+          REGISTRY="cr.yandex/${REGISTRY_ID}"
+          VERSION="v1.21.3"
+
+          COMPONENTS=(
+            controller
+            webhook
+            cainjector
+            startupapicheck
+            acmesolver
+          )
+
+          for COMPONENT in "${COMPONENTS[@]}"; do
+            SOURCE="quay.io/jetstack/cert-manager-${COMPONENT}:${VERSION}"
+            TARGET="${REGISTRY}/cert-manager-${COMPONENT}:${VERSION}"
+
+            echo "Mirroring ${SOURCE}"
+
+            docker pull "${SOURCE}"
+            docker tag "${SOURCE}" "${TARGET}"
+            docker push "${TARGET}"
+
+            echo "Published ${TARGET}"
+          done
+
+          echo "All cert-manager images mirrored successfully"

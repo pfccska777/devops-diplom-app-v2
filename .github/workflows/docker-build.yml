@@ -1,0 +1,41 @@
+name: Build and Push Docker Image
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Login to Yandex Container Registry
+        uses: yc-actions/yc-cr-login@v3
+        with:
+          yc-sa-id: ajeb82uhecfl8hvera21
+
+      - name: Build and push Docker image
+        env:
+          REGISTRY_ID: crp8ni2f7tjdfkfar9co
+          IMAGE_NAME: diplom-nginx
+        run: |
+          IMAGE="cr.yandex/${REGISTRY_ID}/${IMAGE_NAME}"
+
+          docker build \
+            -t "${IMAGE}:${GITHUB_SHA}" \
+            -t "${IMAGE}:latest" \
+            .
+
+          docker push "${IMAGE}:${GITHUB_SHA}"
+          docker push "${IMAGE}:latest"
+
+          echo "Docker image published successfully"

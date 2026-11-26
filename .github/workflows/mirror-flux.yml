@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   mirror:
-    name: Mirror Flux Controllers
+    name: Mirror Flux Images
     runs-on: ubuntu-latest
 
     steps:
@@ -18,7 +18,7 @@ jobs:
         with:
           yc-sa-id: ajeb82uhecfl8hvera21
 
-      - name: Mirror Flux controller images
+      - name: Mirror Flux images
         shell: bash
         env:
           REGISTRY_ID: crp8ni2f7tjdfkfar9co
@@ -32,12 +32,16 @@ jobs:
             SOURCE="ghcr.io/fluxcd/${COMPONENT}:${VERSION}"
             TARGET="${REGISTRY}/flux-${COMPONENT}:${VERSION}"
 
-            echo "Pulling ${SOURCE}"
             docker pull "${SOURCE}"
-
-            echo "Pushing ${TARGET}"
             docker tag "${SOURCE}" "${TARGET}"
             docker push "${TARGET}"
           done
+
+          SOURCE="ghcr.io/fluxcd/flux-cli:v2.10.0"
+          TARGET="${REGISTRY}/flux-cli:v2.10.0"
+
+          docker pull "${SOURCE}"
+          docker tag "${SOURCE}" "${TARGET}"
+          docker push "${TARGET}"
 
           echo "All Flux images mirrored successfully"

@@ -1,0 +1,32 @@
+name: Mirror Traefik Image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  mirror-traefik:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Login to Yandex Container Registry
+        uses: yc-actions/yc-cr-login@v3
+        with:
+          yc-sa-id: ajeb82uhecfl8hvera21
+
+      - name: Copy Traefik image to Yandex
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SOURCE="docker.io/traefik:v3.8.0"
+          TARGET="cr.yandex/crp8ni2f7tjdfkfar9co/traefik:v3.8.0"
+
+          docker pull "$SOURCE"
+          docker tag "$SOURCE" "$TARGET"
+          docker push "$TARGET"
+
+          echo "Traefik image successfully mirrored"

@@ -9,22 +9,30 @@ permissions:
   contents: read
   id-token: write
 
+# Не запускаем два выпуска одновременно
+concurrency:
+  group: diplom-app-release
+  cancel-in-progress: false
+
 jobs:
   release:
-    name: Build and Push Release
+    name: Build and Deploy Release
     runs-on: ubuntu-latest
 
     environment: release
 
     steps:
-      - name: Checkout repository
+      # Получаем исходный код приложения
+      - name: Checkout application
         uses: actions/checkout@v4
 
+      # Авторизуемся в Yandex Container Registry
       - name: Login to Yandex Container Registry
         uses: yc-actions/yc-cr-login@v3
         with:
           yc-sa-id: aje01slom2dunj94eblk
 
+      # Собираем и публикуем Docker-образ с версией из Git-тега
       - name: Build and push release image
         shell: bash
         env:
@@ -34,6 +42,12 @@ jobs:
           set -euo pipefail
 
           VERSION="${GITHUB_REF_NAME}"
+
+          if [[ ! "${VERSION}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid release version: ${VERSION}"
+            exit 1
+          fi
+
           IMAGE="cr.yandex/${REGISTRY_ID}/${IMAGE_NAME}"
 
           echo "Building application version: ${VERSION}"
@@ -45,3 +59,54 @@ jobs:
           docker push "${IMAGE}:${VERSION}"
 
           echo "Published: ${IMAGE}:${VERSION}"
+
+      # Получаем репозиторий Kubernetes через SSH Deploy Key
+      - name: Checkout Kubernetes repository
+        uses: actions/checkout@v4
+        with:
+          repository: pfccska777/devops-diplom-k8s
+          ref: main
+          path: k8s-config
+          ssh-key: ${{ secrets.K8S_REPO_DEPLOY_KEY }}
+
+      # Обновляем версию приложения в Kubernetes-манифесте
+      - name: Update Kubernetes deployment
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          cd k8s-config
+
+          IMAGE="cr.yandex/crp8ni2f7tjdfkfar9co/diplom-nginx:${RELEASE_VERSION}"
+
+          echo "Updating deployment to ${IMAGE}"
+
+          if ! grep -Eq '^[[:space:]]*image:[[:space:]]*cr\.yandex/crp8ni2f7tjdfkfar9co/diplom-nginx:[^[:space:]]+' deployment.yaml; then
+            echo "Expected application image not found in deployment.yaml"
+            exit 1
+          fi
+
+          sed -i -E \
+            "s|(^[[:space:]]*image:[[:space:]]*)cr\.yandex/crp8ni2f7tjdfkfar9co/diplom-nginx:[^[:space:]]+|\1${IMAGE}|" \
+            deployment.yaml
+
+          grep -Fq "image: ${IMAGE}" deployment.yaml
+
+          git diff -- deployment.yaml
+
+          if git diff --quiet -- deployment.yaml; then
+            echo "Deployment already uses ${RELEASE_VERSION}"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add deployment.yaml
+          git commit -m "Deploy diplom-nginx ${RELEASE_VERSION}"
+
+          git push origin HEAD:main
+
+          echo "Kubernetes configuration updated successfully"

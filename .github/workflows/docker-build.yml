@@ -18,11 +18,43 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Проверяем данные OIDC-авторизации
+      - name: Check GitHub OIDC identity
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import json
+          import base64
+          import urllib.request
+
+          url = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
+          token = os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+
+          request = urllib.request.Request(
+              url,
+              headers={"Authorization": f"Bearer {token}"}
+          )
+
+          with urllib.request.urlopen(request) as response:
+              jwt = json.load(response)["value"]
+
+          payload = jwt.split(".")[1]
+          payload += "=" * (-len(payload) % 4)
+          claims = json.loads(base64.urlsafe_b64decode(payload))
+
+          print("OIDC-ISS:", claims.get("iss"))
+          print("OIDC-AUD:", claims.get("aud"))
+          print("OIDC-SUB:", claims.get("sub"))
+          PY
+
+      # Авторизация в Yandex Container Registry
       - name: Login to Yandex Container Registry
         uses: yc-actions/yc-cr-login@v3
         with:
           yc-sa-id: ajeb82uhecfl8hvera21
 
+      # Сборка и публикация Docker-образа
       - name: Build and push Docker image
         env:
           REGISTRY_ID: crp8ni2f7tjdfkfar9co

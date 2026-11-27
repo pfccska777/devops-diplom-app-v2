@@ -8,9 +8,9 @@ HTML-страницу. Docker-образ собирается автоматич
 
 ## Репозитории проекта
 
-- Infrastructure: https://github.com/pfccska777/devops-diplom-infrastructure
-- Application: https://github.com/pfccska777/devops-diplom-app
-- Kubernetes: https://github.com/pfccska777/devops-diplom-k8s
+- Infrastructure: https://github.com/pfccska777/devops-diplom-infrastructure-v2
+- Application: https://github.com/pfccska777/devops-diplom-app-v2
+- Kubernetes: https://github.com/pfccska777/devops-diplom-k8s-v2
 
 ## Docker
 

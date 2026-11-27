@@ -64,7 +64,7 @@ jobs:
       - name: Checkout Kubernetes repository
         uses: actions/checkout@v4
         with:
-          repository: pfccska777/devops-diplom-k8s
+          repository: pfccska777/devops-diplom-k8s-v2
           ref: main
           path: k8s-config
           ssh-key: ${{ secrets.K8S_REPO_DEPLOY_KEY }}
